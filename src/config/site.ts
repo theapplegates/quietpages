@@ -9,11 +9,11 @@ export interface SocialLink extends NavLink {
 }
 
 export const siteConfig = {
-  name: "Quiet Pages",
-  title: "Quiet Pages - An independent magazine on writing, design, and the slow web",
+  name: "Living Life",
+  title: "Living Life - An independent magazine on writing, design, and the slow web",
   description:
     "An independent magazine on writing, design, and the slow web. Essays, field notes, and conversations, published occasionally and read closely.",
-  siteUrl: "https://quietpages.xocoweb.workers.dev",
+  siteUrl: "https://quiet.paulapplegate.com",
   language: "en",
   locale: "en_US",
   dateLocale: "en-US",
@@ -22,7 +22,7 @@ export const siteConfig = {
   /** Used to estimate read time when a post has no `readingTime`. */
   wordsPerMinute: 220,
 
-  email: "hello@example.com",
+  email: "me@paulapplegate.com",
 
   /**
    * POST endpoints for the forms. Leave a value empty and that form runs in demo mode:
