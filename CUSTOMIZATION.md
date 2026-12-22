@@ -59,7 +59,7 @@ export const authors = [
 | `longBio` | The standfirst on the author page and the author note at the end of every article |
 | `avatar`  | An imported image; see below                                                      |
 
-Portraits are images in [src/assets/authors](./src/assets/authors), imported at the top of `authors.ts` so Astro can optimize them. Use 4:5 photos of at least 960 pixels wide with the face in the upper half: the About page shows them whole, and everywhere else they are cropped to a circle around the face, from 24px to 128px, at 1x and 2x. The demo portraits are AI-generated placeholders on a backdrop in the accent color; replace them with photographs of your own contributors.
+Portraits are images in [src/assets/authors](./src/assets/authors), imported at the top of `authors.ts` so Astro can optimize them. Use 4:5 photos of at least 960 pixels wide with the face in the upper half: the About page shows them whole, and everywhere else they are cropped to a circle around the face, from 24px to 128px, at 1x, 2x and 3x. The demo portraits are AI-generated placeholders on a backdrop in the accent color; replace them with photographs of your own contributors.
 
 A post's `author` is validated against the slugs in this file, so a typo or a removed author fails the build instead of publishing a post without a byline. Every author gets a page, even before they have published, and the array order is the order on the Contributors and About pages.
 
@@ -179,7 +179,7 @@ import heroImage from "@/assets/your-photo.jpg";
 ```
 
 - Pick a landscape photo at least 2500 pixels wide with a pale, quiet upper half, such as sky, fog, or water, so dark type stays readable. It is anchored to the bottom (`object-bottom`) and cropped to fill the screen.
-- It is the page's largest image, so it loads with `loading="eager"` and `fetchpriority="high"` and is served from 640 to 2600 pixels wide. Keep those attributes on whatever replaces it.
+- It is the page's largest image, so it loads with `loading="eager"` and `fetchpriority="high"` and is served from 480 to 1920 pixels wide. Keep those attributes on whatever replaces it.
 - The photo is decorative, with empty alt text, since the headline carries the meaning.
 - The `.hero-shade` gradient in the component's style block fades the top of the photo into `--canvas`, which keeps the text readable on narrow screens where the hills climb higher. In dark mode the photo is dimmed and the shade fades from the dark canvas instead. A busier photo needs a longer fade; adjust the gradient stops rather than the text colors.
 
@@ -191,19 +191,20 @@ The subscribe panel uses the same photograph, imported in [src/components/chrome
 
 The search palette is [src/components/chrome/SearchDialog.astro](./src/components/chrome/SearchDialog.astro), included on every page by `BaseLayout.astro`. It opens with the search button in the header, `Ctrl/⌘ + K`, or `/` when the cursor is not in a text field. Any element with a `data-search-open` attribute opens it too, like the "Search the archive" button on the 404 page. Without JavaScript the header button is a plain link to the archive.
 
-- The index is `/search-index.json`, built from [src/pages/search-index.json.ts](./src/pages/search-index.json.ts). It holds each published post's title, excerpt, section, tags, author, and date, not the full text, so it stays small. It is fetched the first time the palette opens, or as soon as a reader hovers or focuses a search button.
-- Before the first keystroke the palette lists the five most recent posts.
-- Every word in the query must match somewhere. A word in the title scores 8, in the section or tags 4, in the author's name 2, and in the excerpt 1; the whole query in the title adds 4. Ties go to the newer post, and the top eight are shown. Matching ignores case and accents.
+- The palette and archive share a local [Orama JS](https://orama.com/products/oramajs) index in [src/lib/search.ts](./src/lib/search.ts). It loads when a reader opens the palette, hovers over or focuses a search button, or searches the archive. Queries stay in the browser.
+- [src/pages/search-index.json.ts](./src/pages/search-index.json.ts) builds `/search-index.json` from published posts, newest first. Each record holds the title, excerpt, section, tags, author, URL and date. The palette lists the five newest posts before the reader types.
+- A query matches word prefixes, ignoring case, accents and repeated words. Each word must match somewhere in the post's metadata. For example, `helen qui` matches the author Helen Stroud and the title “The quiet craft of writing on the web”.
+- Orama ranks the results. Its field boosts are 8 for titles, 4 for sections and tags, 2 for authors and 1 for excerpts. Newer posts win ties. The palette shows up to eight results.
 - The last row, "Search the archive for …", opens the archive with the query filled in.
 - Arrow keys move through the results, `Enter` opens one, and `Escape` or a click on the backdrop closes the palette and returns focus to whatever opened it.
 
-`MAX_RESULTS` and `RECENT_COUNT` at the top of the palette's script set the number of results and recent posts. To index another field, add it to `SearchEntry` in `search-index.json.ts` and to the `search` function in the palette.
+`MAX_RESULTS` and `RECENT_COUNT` at the top of the palette's script set the number of results and recent posts. To index another field, include it in the records in `search-index.json.ts` and in the Orama schema in `src/lib/search.ts`.
 
 ## The Archive
 
 [src/pages/blog/index.astro](./src/pages/blog/index.astro) renders every published post as a grid of cards, newest first, then filters it in the browser. Three controls combine in the toolbar above the grid: a search field, a **Section** menu, and a **Tag** menu.
 
-- The search field filters as you type, matching titles, excerpts, sections, tags, and author names. Every word must appear. The text it matches is the card's `data-search` attribute, built in [src/components/blog/PostCard.astro](./src/components/blog/PostCard.astro).
+- The search field uses the same Orama matches as the palette. It keeps the archive in date order and includes every matching post in the filter counts and pagination. Section and tag filters work independently if the index cannot load.
 - Each menu is a native `<details>` element. One opens at a time, and it closes on a selection, a click outside, or `Escape`, which returns focus to the pill.
 - Each option shows how many posts it would return given the other active filters and the query. Options that would return nothing are dimmed, and options with no published post behind them are left out at build time.
 - Every option is a real link to its section or tag page, so without JavaScript the menus still work as navigation and the whole list is shown.
@@ -251,15 +252,39 @@ Code blocks are highlighted at build time by Shiki with the `github-light` and `
 
 ## Images
 
-Every image a post uses lives in the post's own folder, next to its `index.mdx`, and goes through Astro's image pipeline. `thumbnail` is an `image()` in the schema, so it must be a local file; a remote URL fails validation.
+Jimp runs locally through [Astro's image service](./src/lib/jimp-service.ts). Save original photos in the repository. For a cover, set `thumbnail: ./cover.jpg` and `thumbnailAlt` in the post's frontmatter. The cover stays alongside the post. You can use either of the following approaches for photographs in the text.
 
-**Pictures in the body.** Drop the file into the post folder and write ordinary Markdown:
+**Shared photos.** Save a JPEG, PNG, WebP or AVIF file such as `src/images/paper/cincinnati-skyline.jpg`. Use a unique name made of letters, numbers and hyphens with a lowercase extension. In a Markdown or MDX post, use the filename without its extension.
+
+```md
+![Cincinnati skyline from the Kentucky riverbank](jimp:cincinnati-skyline)
+```
+
+For an image visible as soon as the page opens, you can request eager loading. The article cover already has high priority, so keep most body images lazy.
+
+```html
+<jimp-picture
+  src="cincinnati-skyline"
+  alt="Cincinnati skyline from the Kentucky riverbank"
+  loading="eager"
+  fetchpriority="high"
+></jimp-picture>
+```
+
+**Photos beside the post.** Put the image in the same folder as the post and use a relative path.
 
 ```md
 ![A spool of waxed linen thread beside a steel ruler.](./binding-thread.jpg)
 ```
 
-It is optimized at build time, set to the reading column's width, and opens in the lightbox when clicked. The alt text doubles as the lightbox caption.
+Shared photos and local MDX photos use JPEG XL, AVIF and WebP, in that order. For ordinary relative paths in a plain `.md` file, Astro's built-in renderer uses a responsive WebP image. Use the `jimp:` syntax for all three formats in plain Markdown. Supply useful alt text or an empty string for decoration.
+
+**Sizes and file reports.** [ResponsiveImage.astro](./src/components/ui/ResponsiveImage.astro) uses native `<picture>`, `srcset` and `sizes`. The browser chooses a single candidate for the available space and screen density. Jimp resizes with Lanczos2 and never enlarges a photo. [src/lib/images.ts](./src/lib/images.ts) sets the article and full-width image breakpoints. The ceiling is the smaller of the source width and 1920 pixels. The default quality settings are 84 for JPEG XL, 60 for AVIF, 82 for WebP and 86 for social JPEGs.
+
+- `npm run dev` serves image variants as requested. Restart the server if a new shared photo is not picked up.
+- `npm run images` and `npm run build` both build the static site. Each writes `src/data/jimp-generated.json` with original dimensions and byte counts, plus the URL, format, width, height and exact bytes for each generated file. Identical originals can share output files. The build log counts each generated file once.
+- `npm run images:check` verifies the report against the files and pages in `dist/`. Run it after building.
+- Keep `.cache/astro/assets/` for subsequent builds. A fresh checkout needs to generate the images once unless this directory is restored. Changing a photo or a requested width regenerates affected files. Clear the cache when changing encoder internals such as the resize algorithm. Generated output, the report and the cache stay out of Git.
 
 **Pictures with a caption.** Use `Figure`, which every MDX post can use without importing the component. Import the image itself at the top of the post, below the frontmatter:
 
@@ -276,14 +301,14 @@ import printedPage from "./printed-page.jpg";
 />
 ```
 
-`alt` is required; `caption`, `credit`, and `creditUrl` are optional; `width="wide"` lets the picture break out of the reading column on large screens. The lightbox opens a full-size rendition, up to 2400 pixels wide.
+`alt` is required; `caption`, `credit`, and `creditUrl` are optional; `width="wide"` lets the picture break out of the reading column on large screens. The lightbox opens a full-size rendition, up to 1920 pixels wide.
 
 **The lightbox** is [src/components/blog/Lightbox.astro](./src/components/blog/Lightbox.astro), a native `<dialog>` included on every article page. Every body image in a post joins one set, in reading order: the arrows (hidden on phones, where you swipe instead), the `←` and `→` keys, and a swipe step through it, and a counter shows the position. It closes with the close button, `Escape`, or a click outside the picture, and focus returns to the image that opened it. The cover image is not part of the set.
 
 **Covers.**
 
 - Use covers at least 1600 pixels wide. The article shows them at 16:9 and cards at 3:2, cropped from the center.
-- Each place requests its own sizes, from 320 to 1600 pixels wide. The article's lead image loads eagerly with high priority; card images load lazily.
+- Each place requests its own sizes, from 320 to 1920 pixels wide. The article's lead image loads eagerly with high priority; card images load lazily.
 - Cards show the cover with empty alt text, since the headline beside it carries the meaning. `thumbnailAlt` is used on the article page.
 - Every post's social card is a 1200x630 crop of its cover, generated at build time in [src/layouts/BaseLayout.astro](./src/layouts/BaseLayout.astro). Every other page uses `siteConfig.socialImage`, `/og-image.png`, a 1200x630 image in `public/`.
 

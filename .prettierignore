@@ -1,6 +1,9 @@
 node_modules
 .astro
+.cache/astro
 dist
 coverage
 .wrangler
 package-lock.json
+
+src/data/jimp-generated.json

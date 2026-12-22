@@ -1,5 +1,5 @@
 ---
-import { Image } from "astro:assets";
+import ResponsiveImage from "@/components/ui/ResponsiveImage.astro";
 import Avatar from "@/components/blog/Avatar.astro";
 import {
   categoryUrl,
@@ -7,7 +7,6 @@ import {
   formatDate,
   getAuthor,
   getCategory,
-  getTag,
   isoDate,
   postUrl,
   type Post,
@@ -25,16 +24,6 @@ const { post, headingLevel = 3, hidden = false, eager = false } = Astro.props;
 const Heading = `h${headingLevel}` as "h2" | "h3";
 const author = getAuthor(post.author);
 const category = getCategory(post.category);
-const searchable = [
-  post.title,
-  post.excerpt,
-  category?.name,
-  author?.name,
-  ...post.tags.map((tag) => getTag(tag)?.name),
-]
-  .filter(Boolean)
-  .join(" ")
-  .toLowerCase();
 ---
 
 <article
@@ -42,16 +31,15 @@ const searchable = [
   data-post-card
   data-category={post.category}
   data-tags={post.tags.join(" ")}
-  data-search={searchable}
+  data-post-url={postUrl(post)}
   hidden={hidden}
 >
   <div class="media aspect-[3/2]" style={coverTransition(post)}>
-    <Image
+    <ResponsiveImage
       src={post.thumbnail}
       alt=""
-      widths={[400, 640, 880]}
+      widths={[320, 400, 480, 640, 832, 960, 1120]}
       sizes="(min-width: 64rem) 24rem, (min-width: 40rem) 45vw, 92vw"
-      quality={72}
       loading={eager ? "eager" : "lazy"}
     />
   </div>

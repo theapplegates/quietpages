@@ -15,7 +15,7 @@ Quiet Pages is a free Astro theme for independent magazines, personal journals, 
 
 - A homepage with a full-bleed photo hero, a lead essay, the latest writing with a section filter, and section tiles
 - Posts written in MDX, one folder per post with its cover beside it, with sections, tags, and authors checked against the config at build time
-- A `Ctrl/⌘ + K` search palette on every page, with the most recent posts before the first keystroke
+- An Orama search palette (`Ctrl/⌘ + K`) on every page, with the most recent posts before the first keystroke
 - An archive of cards that searches as you type across titles, excerpts, sections, tags, and authors, with section and tag filters kept in the URL
 - Article pages with a byline, a wide lead image with its photo credit, a serif reading column, and an "On this page" rail
 - A share sheet with X, LinkedIn, Facebook, email, WhatsApp, Telegram, Threads, Bluesky, Mastodon, Reddit, and Pinterest plus a copy-link field, an author note, previous and next cards, and "Keep reading" suggestions
@@ -28,7 +28,7 @@ Quiet Pages is a free Astro theme for independent magazines, personal journals, 
 - Light and dark modes that follow the system until a reader picks one, applied before first paint
 - A header that hides while you scroll down and returns solid on the way up, a mobile menu, a reading progress bar, and a skip link
 - Covers that carry over from a card to its article, and entrance motion in CSS only, switched off for reduced-motion users
-- Responsive, optimized images through Astro's image pipeline, with social cards cropped from each post's cover
+- Jimp-processed JPEG XL, AVIF and WebP photos with responsive sources and JPEG social cards cropped from each post's cover
 - RSS, sitemap, `robots.txt`, canonical URLs, Open Graph and Twitter/X cards, and JSON-LD for the site, posts, collections, profiles, and breadcrumbs
 - Self-hosted Newsreader, Geist, and Geist Mono, a local Lucide icon set, and design tokens in one stylesheet
 - Static output with no framework islands and only a few small scripts
@@ -39,7 +39,9 @@ Quiet Pages is a free Astro theme for independent magazines, personal journals, 
 - Astro 7 with MDX
 - Tailwind CSS 4 via the Vite plugin
 - TypeScript, Astro content collections
-- `@astrojs/sitemap`, `@astrojs/rss`, Sharp
+- `@astrojs/sitemap`, `@astrojs/rss`
+- [Orama JS](https://orama.com/products/oramajs) for search in the browser
+- [Jimp](https://jimp-dev.github.io/jimp/) with the JPEG XL, AVIF and WebP codecs for Astro's local image service
 - Self-hosted Newsreader, Geist, and Geist Mono, Lucide and Bootstrap Icons, each with its license notice
 
 ## Requirements
@@ -59,6 +61,10 @@ Build for production:
 ```bash
 npm run build
 ```
+
+The first build processes local photographs. Later builds reuse `.cache/astro/assets/`, including after `npm ci`. Keep this directory between builds on a deployment service if it supports cache persistence. The build writes [the image report](./CUSTOMIZATION.md#images) to `src/data/jimp-generated.json`. Search and images work without API keys.
+
+Test search and image markup with `npm test`. After building, run `npm run images:check` to decode the files and verify dimensions, byte counts, responsive sources and social cards.
 
 Preview the production build locally:
 

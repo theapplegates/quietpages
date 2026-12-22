@@ -1,5 +1,5 @@
 ---
-import { Image } from "astro:assets";
+import ResponsiveImage from "@/components/ui/ResponsiveImage.astro";
 import aboutImage from "@/assets/about.jpg";
 import AuthorCard from "@/components/blog/AuthorCard.astro";
 import PageHeader from "@/components/ui/PageHeader.astro";
@@ -38,12 +38,11 @@ const principles = [
   <div class="shell grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[1fr_minmax(0,42rem)] lg:gap-20">
     <div class="relative">
       <div class="media aspect-[16/10] shadow-[var(--shadow-card)] lg:absolute lg:inset-0 lg:aspect-auto">
-        <Image
+        <ResponsiveImage
           src={aboutImage}
           alt="Shelves of books in a quiet, sunlit library reading room."
-          widths={[480, 720, 960, 1200]}
+          widths={[480, 640, 768, 960, 1200]}
           sizes="(min-width: 64rem) 30rem, 92vw"
-          quality={72}
           class="object-[70%_50%]"
         />
       </div>
