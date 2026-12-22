@@ -1,0 +1,1 @@
+Put shared photographs here. Use a unique name like `cincinnati-skyline.jpg` and write `![Cincinnati skyline](jimp:cincinnati-skyline)` in a post. See [the image guide](../../../CUSTOMIZATION.md#images) for details.

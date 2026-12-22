@@ -1,5 +1,5 @@
 ---
-import { Image } from "astro:assets";
+import ResponsiveImage from "@/components/ui/ResponsiveImage.astro";
 import type { Author } from "@/config/authors";
 import { authorUrl } from "@/lib/posts";
 
@@ -12,12 +12,11 @@ const { author } = Astro.props;
 
 <article class="group relative">
   <div class="media aspect-[4/5]">
-    <Image
+    <ResponsiveImage
       src={author.avatar}
       alt=""
-      widths={[320, 480, 800]}
+      widths={[320, 480, 640, 800, 960]}
       sizes="(min-width: 64rem) 24rem, (min-width: 40rem) 30vw, 92vw"
-      quality={80}
     />
   </div>
   <h3 class="serif mt-5 text-title font-medium">

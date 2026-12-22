@@ -184,6 +184,8 @@ const crumbs = [{ label: "Home", href: "/" }, { label: "Writing" }];
 </style>
 
 <script>
+  import { loadSearch } from "@/lib/search";
+
   const archive = document.querySelector<HTMLElement>("[data-archive]");
   if (archive) {
     const pageSize = 9;
@@ -225,8 +227,7 @@ const crumbs = [{ label: "Home", href: "/" }, { label: "Writing" }];
     const matches = (card: HTMLElement, test: State) => {
       if (test.cat && card.dataset.category !== test.cat) return false;
       if (test.tag && !(card.dataset.tags ?? "").split(" ").includes(test.tag)) return false;
-      const words = test.q.toLowerCase().split(/\s+/).filter(Boolean);
-      return words.every((word) => (card.dataset.search ?? "").includes(word));
+      return true;
     };
 
     /* Typing replaces the history entry, so Back skips partial queries. */
@@ -246,14 +247,14 @@ const crumbs = [{ label: "Home", href: "/" }, { label: "Writing" }];
       menus.forEach((menu) => menu !== except && menu.removeAttribute("open"));
 
     /* Each option is counted against the other active filters, so a row says what choosing it would show. */
-    const renderFacets = (state: State) => {
+    const renderFacets = (state: State, candidates: HTMLElement[]) => {
       facets.forEach((facet) => {
         const key = facet.dataset.filter as FilterKey;
         const value = facet.dataset.value ?? "";
         const selected = state[key] === value;
         if (selected) facet.setAttribute("aria-current", "true");
         else facet.removeAttribute("aria-current");
-        const total = cards.filter((card) => matches(card, { ...state, [key]: value })).length;
+        const total = candidates.filter((card) => matches(card, { ...state, [key]: value })).length;
         const node = facet.querySelector("[data-facet-count]");
         if (node) node.textContent = String(total);
         facet.toggleAttribute("data-empty", total === 0 && !selected);
@@ -272,21 +273,40 @@ const crumbs = [{ label: "Home", href: "/" }, { label: "Writing" }];
       reset.hidden = !(state.cat || state.tag);
     };
 
-    const render = (state: State, syncInput = true) => {
+    let revision = 0;
+    const render = async (state: State, syncInput = true) => {
+      const current = ++revision;
       if (syncInput) input.value = state.q;
       clear.hidden = !state.q;
 
-      const found = cards.filter((card) => matches(card, state));
+      let candidates = cards;
+      let failed = false;
+      if (state.q.trim()) {
+        count.textContent = "Searching…";
+        try {
+          const index = await loadSearch();
+          const results = await index.find(state.q);
+          const urls = new Set(results.map((post) => post.url));
+          candidates = cards.filter((card) => urls.has(card.dataset.postUrl!));
+        } catch {
+          failed = true;
+        }
+        if (current !== revision) return;
+      }
+
+      const found = candidates.filter((card) => matches(card, state));
       const visible = Math.min(found.length, state.page * pageSize);
       cards.forEach((card) => (card.hidden = true));
       found.slice(0, visible).forEach((card) => (card.hidden = false));
 
-      count.textContent = `${found.length} ${found.length === 1 ? "result" : "results"}`;
+      count.textContent = failed
+        ? "Search unavailable. Showing posts without the text filter."
+        : `${found.length} ${found.length === 1 ? "result" : "results"}`;
       empty.hidden = found.length > 0;
       moreWrap.hidden = visible >= found.length;
       more.textContent = `Show more (${found.length - visible} left)`;
       pageText.textContent = `Showing ${visible} of ${found.length}`;
-      renderFacets(state);
+      renderFacets(state, candidates);
     };
 
     let state = stateFromUrl();

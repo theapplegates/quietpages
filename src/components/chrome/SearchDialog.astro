@@ -296,30 +296,11 @@ import Icon from "@/components/ui/Icon.astro";
 </style>
 
 <script>
-  interface Entry {
-    title: string;
-    excerpt: string;
-    url: string;
-    category: string;
-    tags: string[];
-    author: string;
-    date: string;
-    dateLabel: string;
-  }
-
-  /** An entry with its fields pre-folded for matching. */
-  interface Indexed {
-    entry: Entry;
-    title: string;
-    terms: string;
-    author: string;
-    excerpt: string;
-  }
+  import type { SearchEntry } from "@/pages/search-index.json";
+  import { fold, loadSearch, tokenize } from "@/lib/search";
 
   const MAX_RESULTS = 8;
   const RECENT_COUNT = 5;
-
-  const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
   const isTyping = (target: EventTarget | null) =>
     target instanceof HTMLElement &&
@@ -397,7 +378,7 @@ import Icon from "@/components/ui/Icon.astro";
       return;
 
     const root = document.documentElement;
-    let entries: Indexed[] | undefined;
+    let engine: Awaited<ReturnType<typeof loadSearch>> | undefined;
     let loading: Promise<void> | undefined;
     let failed = false;
     let options: HTMLLIElement[] = [];
@@ -409,21 +390,11 @@ import Icon from "@/components/ui/Icon.astro";
     let previousGutter = "";
 
     const load = () => {
-      if (entries || loading) return;
+      if (engine || loading) return;
       failed = false;
-      loading = fetch("/search-index.json")
-        .then((response) => {
-          if (!response.ok) throw new Error(`Search index: ${response.status}`);
-          return response.json() as Promise<Entry[]>;
-        })
-        .then((data) => {
-          entries = data.map((entry) => ({
-            entry,
-            title: fold(entry.title),
-            terms: fold([entry.category, ...entry.tags].join(" ")),
-            author: fold(entry.author),
-            excerpt: fold(entry.excerpt),
-          }));
+      loading = loadSearch()
+        .then((index) => {
+          engine = index;
         })
         .catch(() => {
           failed = true;
@@ -432,37 +403,6 @@ import Icon from "@/components/ui/Icon.astro";
           loading = undefined;
           if (dialog.open) render();
         });
-    };
-
-    const search = (items: Indexed[], words: string[]) => {
-      const phrase = words.join(" ");
-      const scored: { item: Indexed; score: number }[] = [];
-      for (const item of items) {
-        let score = 0;
-        for (const word of words) {
-          const weight = item.title.includes(word)
-            ? 8
-            : item.terms.includes(word)
-              ? 4
-              : item.author.includes(word)
-                ? 2
-                : item.excerpt.includes(word)
-                  ? 1
-                  : 0;
-          // Every word must match somewhere.
-          if (!weight) {
-            score = 0;
-            break;
-          }
-          score += weight;
-        }
-        if (score && words.length > 1 && item.title.includes(phrase)) score += 4;
-        if (score) scored.push({ item, score });
-      }
-      return scored
-        .sort((a, b) => b.score - a.score || b.item.entry.date.localeCompare(a.item.entry.date))
-        .slice(0, MAX_RESULTS)
-        .map(({ item }) => item.entry);
     };
 
     const icon = (name: string) =>
@@ -482,7 +422,7 @@ import Icon from "@/components/ui/Icon.astro";
       return option;
     };
 
-    const meta = (entry: Entry) => {
+    const meta = (entry: SearchEntry) => {
       const line = el("span", "meta search-meta");
       const time = el("time", "", entry.dateLabel);
       time.dateTime = entry.date;
@@ -516,30 +456,31 @@ import Icon from "@/components/ui/Icon.astro";
       announceTimer = window.setTimeout(() => (status.textContent = text), 400);
     };
 
-    function render() {
+    async function render() {
       const query = input!.value.trim();
       const rows: HTMLLIElement[] = [];
       let note = "";
       let heading = "Results";
       let spoken = "";
 
-      if (!entries) {
+      if (!engine) {
         if (failed) {
-          note = "Search couldn’t load just now. The archive has its own search.";
-          rows.push(archiveRow(query));
+          note = "Search couldn’t load just now. Browse the archive or try again.";
+          rows.push(archiveRow(""));
           spoken = "Search is unavailable";
         } else {
           note = "Loading…";
         }
       } else if (!query) {
         heading = "Recent";
-        if (!entries.length) note = "Nothing has been published yet.";
-        for (const { entry } of entries.slice(0, RECENT_COUNT)) {
+        if (!engine.posts.length) note = "Nothing has been published yet.";
+        for (const entry of engine.posts.slice(0, RECENT_COUNT)) {
           rows.push(row(entry.url, [el("span", "search-title", entry.title), meta(entry)]));
         }
       } else {
-        const words = fold(query).split(/\s+/).filter(Boolean);
-        const results = search(entries, words);
+        const words = tokenize(query);
+        const results = (await engine.find(query)).slice(0, MAX_RESULTS);
+        if (!dialog!.open || query !== input!.value.trim()) return;
         for (const entry of results) {
           const title = el("span", "search-title");
           title.append(highlight(entry.title, words));

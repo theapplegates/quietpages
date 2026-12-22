@@ -1,5 +1,5 @@
 ---
-import { Image } from "astro:assets";
+import ResponsiveImage from "@/components/ui/ResponsiveImage.astro";
 import Avatar from "@/components/blog/Avatar.astro";
 import Icon from "@/components/ui/Icon.astro";
 import {
@@ -25,12 +25,11 @@ const category = getCategory(post.category);
 <section class="shell mt-20 sm:mt-28" aria-label="Lead essay">
   <article class="group relative grid items-center gap-8 lg:grid-cols-[1.2fr_1fr] lg:gap-16">
     <div class="media aspect-[4/3] shadow-[var(--shadow-card)]" style={coverTransition(post)}>
-      <Image
+      <ResponsiveImage
         src={post.thumbnail}
         alt=""
-        widths={[480, 720, 960, 1280]}
+        widths={[480, 640, 768, 960, 1200, 1400]}
         sizes="(min-width: 64rem) 40rem, 92vw"
-        quality={76}
       />
     </div>
     <div>

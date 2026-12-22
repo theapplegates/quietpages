@@ -15,7 +15,7 @@ import Icon from "@/components/ui/Icon.astro";
     <Icon name="arrow-left" class="size-6" />
   </button>
   <figure class="lightbox-figure">
-    <img alt="" data-lightbox-img />
+    <picture class="contents" data-lightbox-picture></picture>
     <figcaption class="lightbox-caption">
       <span data-lightbox-text></span>
       <span class="lightbox-count" data-lightbox-count></span>
@@ -35,20 +35,21 @@ import Icon from "@/components/ui/Icon.astro";
   const dialog = document.querySelector<HTMLDialogElement>("[data-lightbox-dialog]");
 
   /* Plain Markdown images get the same treatment as a Figure, so writers never need a component. */
-  document.querySelectorAll<HTMLImageElement>("[data-prose] p > img").forEach((image) => {
+  document.querySelectorAll<HTMLImageElement>("[data-prose] img").forEach((image) => {
+    if (image.closest("button, a")) return;
+    const frame = image.closest("picture") ?? image;
     const button = document.createElement("button");
     button.type = "button";
     button.className = "figure-frame";
     button.dataset.lightbox = "";
-    button.dataset.lightboxSrc = image.currentSrc || image.src;
     button.dataset.lightboxAlt = image.alt;
     button.setAttribute("aria-label", `Enlarge image: ${image.alt || "image"}`);
-    image.replaceWith(button);
-    button.append(image);
+    frame.replaceWith(button);
+    button.append(frame);
   });
 
   if (dialog && typeof dialog.showModal === "function") {
-    const img = dialog.querySelector<HTMLImageElement>("[data-lightbox-img]")!;
+    const picture = dialog.querySelector<HTMLPictureElement>("[data-lightbox-picture]")!;
     const text = dialog.querySelector<HTMLElement>("[data-lightbox-text]")!;
     const count = dialog.querySelector<HTMLElement>("[data-lightbox-count]")!;
     const prev = dialog.querySelector<HTMLButtonElement>("[data-lightbox-prev]")!;
@@ -56,29 +57,38 @@ import Icon from "@/components/ui/Icon.astro";
     let group: HTMLElement[] = [];
     let index = 0;
 
-    const assign = (target: HTMLImageElement, trigger: HTMLElement) => {
-      const srcset = trigger.dataset.lightboxSrcset;
-      if (srcset) {
-        target.sizes = "100vw";
-        target.srcset = srcset;
-      } else {
-        target.removeAttribute("sizes");
-        target.removeAttribute("srcset");
+    // Reuse the article's format choices at the larger lightbox size.
+    const assign = (target: HTMLPictureElement, trigger: HTMLElement) => {
+      const original = trigger.querySelector("img")!;
+      const sources = [...trigger.querySelectorAll("source")].map((source) => {
+        const copy = source.cloneNode() as HTMLSourceElement;
+        copy.sizes = "100vw";
+        return copy;
+      });
+      const image = new Image();
+      image.alt = original.alt;
+      target.replaceChildren(...sources, image);
+      if (original.srcset) {
+        image.sizes = "100vw";
+        image.srcset = original.srcset;
       }
-      target.src = trigger.dataset.lightboxSrc ?? "";
+      image.src = original.src;
     };
 
     const show = (at: number) => {
       index = (at + group.length) % group.length;
       const trigger = group[index];
-      assign(img, trigger);
-      img.alt = trigger.dataset.lightboxAlt ?? "";
+      assign(picture, trigger);
       text.textContent = trigger.dataset.lightboxCaption || trigger.dataset.lightboxAlt || "";
       count.textContent = group.length > 1 ? `${index + 1} / ${group.length}` : "";
       prev.hidden = next.hidden = group.length < 2;
       if (group.length > 1) {
-        assign(new Image(), group[(index + 1) % group.length]);
-        assign(new Image(), group[(index - 1 + group.length) % group.length]);
+        assign(document.createElement("picture"), group[(index + 1) % group.length]);
+        if (group.length > 2)
+          assign(
+            document.createElement("picture"),
+            group[(index - 1 + group.length) % group.length],
+          );
       }
     };
 
@@ -129,8 +139,7 @@ import Icon from "@/components/ui/Icon.astro";
     );
 
     dialog.addEventListener("close", () => {
-      img.removeAttribute("src");
-      img.removeAttribute("srcset");
+      picture.replaceChildren();
       document.documentElement.style.overflow = "";
     });
   }

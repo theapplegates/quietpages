@@ -1,0 +1,30 @@
+---
+import type { ImageMetadata } from "astro";
+import ResponsiveImage from "@/components/ui/ResponsiveImage.astro";
+import { splitPostImages } from "@/lib/post-images";
+
+const files = import.meta.glob<{ default: ImageMetadata }>(
+  "/src/images/paper/*.{jpg,jpeg,png,webp,avif}",
+);
+async function photo(key: string) {
+  const matches = Object.keys(files).filter(
+    (name) => name.slice(0, name.lastIndexOf(".")) === `/src/images/paper/${key}`,
+  );
+  if (matches.length !== 1) {
+    throw new Error(
+      `Expected one photo named "${key}" in src/images/paper, found ${matches.length}.`,
+    );
+  }
+  return (await files[matches[0]]()).default;
+}
+
+// Only the trusted, already-rendered post markup passes through set:html.
+// Photo attributes are re-escaped by Astro.
+const parts = splitPostImages(await Astro.slots.render("default"));
+---
+
+{parts.map(async (part) => {
+  if (typeof part === "string") return <Fragment set:html={part} />;
+  const { key, ...attributes } = part;
+  return <ResponsiveImage src={await photo(key)} {...attributes} />;
+})}

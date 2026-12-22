@@ -33,7 +33,10 @@
     "preview": "astro preview",
     "astro": "astro",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test": "node --test tests/*.test.mjs",
+    "images:check": "node scripts/check-images.mjs",
+    "images": "astro build"
   },
   "overrides": {
     "yaml": "^2.8.3"
@@ -42,9 +45,15 @@
     "@astrojs/mdx": "^8.2.0",
     "@astrojs/rss": "^4.0.20",
     "@astrojs/sitemap": "^3.7.7",
+    "@jimp/core": "^2.3.1",
+    "@jimp/wasm-avif": "^2.3.1",
+    "@jimp/wasm-jxl": "^2.3.1",
+    "@jimp/wasm-webp": "^2.3.1",
+    "@orama/orama": "^3.1.18",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.5.0",
-    "sharp": "^0.35.6",
+    "jimp": "^2.3.1",
+    "parse5": "^8.1.1",
     "tailwindcss": "^4.3.3"
   },
   "devDependencies": {

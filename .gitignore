@@ -9,6 +9,7 @@ lerna-debug.log*
 
 node_modules
 .astro
+/.cache/astro/
 dist
 dist-ssr
 coverage
@@ -43,3 +44,7 @@ test-results
 # Local AI assistant instructions
 CLAUDE.md
 .claude/
+
+# Image report generated on each production build
+/src/data/jimp-generated.json
+/src/data/jimp-generated.*.tmp

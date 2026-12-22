@@ -4,12 +4,17 @@ import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 import { siteConfig } from "./src/config/site.ts";
+import { imageManifest } from "./scripts/image-manifest.mjs";
 
 export default defineConfig({
   site: siteConfig.siteUrl,
   trailingSlash: "always",
+  // Keep optimized images across npm ci and clean dependency installs.
+  cacheDir: "./.cache/astro",
+  image: { service: { entrypoint: "./src/lib/jimp-service.ts" } },
   integrations: [
     mdx(),
+    imageManifest(),
     sitemap({
       filter: (page) => !page.endsWith(".json") && !page.endsWith(".xml") && !page.endsWith(".txt"),
     }),

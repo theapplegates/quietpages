@@ -1,5 +1,5 @@
 ---
-import { Image } from "astro:assets";
+import ResponsiveImage from "@/components/ui/ResponsiveImage.astro";
 import type { Author } from "@/config/authors";
 
 interface Props {
@@ -12,13 +12,11 @@ interface Props {
 const { author, size = 28, class: className } = Astro.props;
 ---
 
-<Image
+<ResponsiveImage
   src={author.avatar}
   alt=""
-  width={size}
-  height={Math.round((size * author.avatar.height) / author.avatar.width)}
-  densities={[1, 2]}
-  quality={80}
+  widths={[size, size * 2, size * 3]}
+  sizes={`${size}px`}
   class:list={["shrink-0 rounded-full bg-sunken object-cover object-[50%_15%]", className]}
   style={`width:${size}px;height:${size}px`}
 />

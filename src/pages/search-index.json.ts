@@ -21,7 +21,7 @@ export interface SearchEntry {
   dateLabel: string;
 }
 
-/** The client-side search index, newest first. Fetched by SearchDialog on first open. */
+/** Published metadata for the shared Orama index, newest first. */
 export const GET: APIRoute = async () => {
   const posts = await getPosts();
   const index: SearchEntry[] = posts.map((post) => ({
